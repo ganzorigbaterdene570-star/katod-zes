@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Катодын зэсийн бүртгэл – Мак аранжин зэс</title>
+<style>
+:root{--cu:#b87333;--cu-d:#8a4f1d;--bg:#faf6f1;--card:#fff;--ink:#2a2018;--mute:#7a6b5d;--line:#eadfd3;--ok:#2e7d4f;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--cu-d),var(--cu));color:#fff;padding:28px 20px}
+header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card small{color:var(--mute);display:block}.card b{font-size:26px;color:var(--cu-d)}
+.card b span{font-size:14px;color:var(--mute);font-weight:400}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px}
+h2{margin:0 0 12px;font-size:17px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+input,select{padding:7px 10px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{background:#f6ede3;color:var(--cu-d);cursor:pointer;user-select:none;position:sticky;top:0}
+tfoot td{font-weight:700;background:#f6ede3}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.chart{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
+.bar i{display:block;width:100%;max-width:70px;background:var(--cu);border-radius:4px 4px 0 0}
+.bar em{font-style:normal;color:var(--ink);font-weight:600}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9}
+#login form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px;width:320px;display:grid;gap:12px}
+#login h1{margin:0;font-size:20px;color:var(--cu-d)}#login button{padding:9px;border:0;border-radius:6px;background:var(--cu);color:#fff;font:inherit;cursor:pointer}
+#err{color:var(--bad);min-height:1.2em;font-size:13px}.out{float:right;background:none;border:1px solid #fff8;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--mute);padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="login"><form id="lf"><h1>Катодын зэсийн бүртгэл</h1>
+<input id="u" placeholder="Нэвтрэх нэр" autocomplete="username" required>
+<input id="p" type="password" placeholder="Нэвтрэх код" autocomplete="current-password" required>
+<div id="err"></div><button>Нэвтрэх</button></form></div>
+<header><button class="out hidden" id="out">Гарах</button><h1>Катодын зэсийн бүртгэл</h1><p>«Мак аранжин зэс» · боодол, хавтан, цэвэр жин</p></header>
+<main class="hidden" id="app">
+<div class="cards" id="cards"></div>
+<section><h2>Өдөр тутмын цэвэр жин, кг</h2><div class="chart" id="chart"></div></section>
+<section><h2>Өдрийн нэгтгэл, баримттай тулгалт</h2><div class="wrap"><table id="days"></table></div></section>
+<section><h2>Боодлын бүртгэл</h2>
+<div class="tools"><input id="q" placeholder="Боодол хайх (B-5)…"><select id="df"><option value="">Бүх огноо</option></select></div>
+<div class="wrap"><table id="tbl"></table></div></section>
+</main>
+<footer id="foot"></footer>
+<script>
+const f0=n=>Number(n||0).toLocaleString("mn-MN",{maximumFractionDigits:0});
+const f1=n=>Number(n||0).toLocaleString("mn-MN",{maximumFractionDigits:1});
+const st=s=>`<span class="${/OK|Таарсан/i.test(s)?'ok':'bad'}">${s??''}</span>`;
+let B=[],sortK="no",asc=true;
+function init(D){
+  B=D.bundles;
+  const w=B.reduce((a,b)=>a+b.weight,0),p=B.reduce((a,b)=>a+b.plates,0),s=B.reduce((a,b)=>a+b.scrap,0);
+  document.getElementById("cards").innerHTML=[
+    ["Нийт цэвэр жин",f0(w)+" <span>кг</span>"],["Нийт жин",f1(w/1000)+" <span>тн</span>"],
+    ["Боодол",B.length+" <span>ш</span>"],["Хавтан",f0(p)+" <span>ш</span>"],
+    ["Дундаж / хавтан",f1(w/p)+" <span>кг</span>"],["Гологдол",f0(s)+" <span>кг</span>"]
+  ].map(c=>`<div class="card"><small>${c[0]}</small><b>${c[1]}</b></div>`).join("");
+  const mx=Math.max(...D.days.map(d=>d.weight));
+  document.getElementById("chart").innerHTML=D.days.map(d=>`<div class="bar"><em>${f0(d.weight)}</em><i style="height:${d.weight/mx*130}px"></i>${d.date.slice(5)}</div>`).join("");
+  document.getElementById("days").innerHTML=
+   "<thead><tr><th>Огноо</th><th>Боодол</th><th>Хавтан</th><th>Жин, кг</th><th>Баримт хавтан</th><th>Баримт жин</th><th>Зөрүү, кг</th><th>Шалгалт</th></tr></thead><tbody>"+
+   D.days.map(d=>`<tr><td>${d.date}</td><td>${d.bundles}</td><td>${f0(d.plates)}</td><td>${f1(d.weight)}</td><td>${f0(d.docPlates)}</td><td>${f1(d.docWeight)}</td><td>${f1(d.diffWeight)}</td><td>${st(d.status)}</td></tr>`).join("")+"</tbody>";
+  const sel=document.getElementById("df");
+  [...new Set(B.map(b=>b.date))].forEach(d=>sel.add(new Option(d,d)));
+  document.getElementById("foot").textContent="Шинэчлэгдсэн: "+new Date().toLocaleDateString("mn-MN")+" · Эх сурвалж: Excel бүртгэл";
+  draw();
+}
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(u,p){
+  const E=await (await fetch("data.enc.json",{cache:"no-cache"})).json();
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(u+"\n"+p),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(E.salt),iterations:E.iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(E.iv)},key,b64(E.data));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function login(u,p){
+  try{const D=await unlock(u,p);sessionStorage.setItem("c",JSON.stringify([u,p]));
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");document.getElementById("out").classList.remove("hidden");init(D);}
+  catch(e){sessionStorage.removeItem("c");document.getElementById("err").textContent="Нэвтрэх нэр эсвэл код буруу байна";}
+}
+document.getElementById("lf").onsubmit=e=>{e.preventDefault();document.getElementById("err").textContent="";login(u.value.trim(),p.value)};
+document.getElementById("out").onclick=()=>{sessionStorage.removeItem("c");location.reload()};
+const saved=sessionStorage.getItem("c");if(saved)login(...JSON.parse(saved));
+const cols=[["no","№"],["date","Огноо"],["bundle","Боодол"],["plates","Хавтан, ш"],["weight","Цэвэр жин, кг"],["scrap","Гологдол, кг"],["avg","Дундаж, кг"],["check","Шалгалт"]];
+function draw(){
+  const q=document.getElementById("q").value.toLowerCase(),d=document.getElementById("df").value;
+  const rows=B.filter(b=>(!d||b.date===d)&&(!q||String(b.bundle).toLowerCase().includes(q)))
+    .sort((a,b)=>(a[sortK]>b[sortK]?1:-1)*(asc?1:-1));
+  const t=k=>rows.reduce((a,b)=>a+(b[k]||0),0);
+  document.getElementById("tbl").innerHTML="<thead><tr>"+cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sortK===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")+"</tr></thead><tbody>"+
+    rows.map(b=>`<tr><td>${b.no}</td><td>${b.date}</td><td>${b.bundle}</td><td>${f0(b.plates)}</td><td>${f1(b.weight)}</td><td>${f1(b.scrap)}</td><td>${f1(b.avg)}</td><td>${st(b.check)}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td colspan="3">Нийт (${rows.length})</td><td>${f0(t("plates"))}</td><td>${f1(t("weight"))}</td><td>${f1(t("scrap"))}</td><td>${f1(t("weight")/(t("plates")||1))}</td><td></td></tr></tfoot>`;
+  document.querySelectorAll("#tbl th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;asc=sortK===k?!asc:true;sortK=k;draw()});
+}
+document.getElementById("q").oninput=draw;document.getElementById("df").onchange=draw;
+</script>
+</body>
+</html>
