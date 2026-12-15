@@ -20,21 +20,48 @@ def d(v):
     return v.strftime("%Y-%m-%d") if isinstance(v, (dt.datetime, dt.date)) else None
 
 
+def rows(sheet, first):
+    """Толгой мөрийг (first баганын нэрээр) олж, баганын нэрээр dict болгон буцаана."""
+    ws = wb[sheet]
+    it = ws.iter_rows(values_only=True)
+    head = None
+    for r in it:
+        if r and r[0] == first:
+            head = list(r)
+            break
+    for r in it:
+        yield dict(zip(head, r))
+
+
 bundles = []
-for r in wb["Бүртгэл"].iter_rows(min_row=5, values_only=True):
-    if not r[1] or not r[3]:
+for r in rows("Бүртгэл", "№"):
+    if not r["Огноо"] or not r["Боодлын дугаар"]:
         continue
-    bundles.append(dict(no=r[0], date=d(r[1]), batch=r[2], bundle=r[3], plates=r[4] or 0,
-                        weight=r[5] or 0, scrap=r[6] or 0, avg=r[7], check=r[8], note=r[9]))
+    bundles.append(dict(no=r["№"], date=d(r["Огноо"]), doc=r.get("Баримтын дугаар"),
+                        batch=r.get("Багцын дугаар"), bundle=r["Боодлын дугаар"],
+                        plates=r["Хавтангийн тоо, ш"] or 0, weight=r["Цэвэр жин, кг"] or 0,
+                        avg=r["1 хавтангийн дундаж жин, кг"], check=r["Шалгалт"], note=r["Тайлбар"]))
+
+scrap = []
+for r in rows("Гологдол", "№"):
+    if not r["Огноо"] or not r["Гологдол зэс жин, кг"]:
+        continue
+    scrap.append(dict(no=r["№"], date=d(r["Огноо"]), doc=r.get("Баримтын дугаар"),
+                      plates=r["Хавтангийн тоо, ш"] or 0, weight=r["Гологдол зэс жин, кг"],
+                      reason=r.get("Шалтгаан"), check=r["Шалгалт"], note=r["Тайлбар"]))
 
 days = []
-for r in wb["Өдрийн нэгтгэл"].iter_rows(min_row=5, values_only=True):
-    if not isinstance(r[0], (dt.datetime, dt.date)):
+for r in rows("Өдрийн нэгтгэл", "Огноо"):
+    if not isinstance(r["Огноо"], (dt.datetime, dt.date)):
         continue
-    days.append(dict(date=d(r[0]), bundles=r[1], plates=r[2], weight=r[3], scrap=r[4],
-                     docPlates=r[5], docWeight=r[6], diffPlates=r[7], diffWeight=r[8], status=r[9]))
+    days.append(dict(date=d(r["Огноо"]), bundles=r["Боодлын тоо"], plates=r["Хавтангийн тоо, ш"],
+                     weight=r["Цэвэр жин, кг"], scrap=r["Гологдол зэс жин, кг"] or 0,
+                     scrapPct=r.get("Гологдлын хувь") or 0,
+                     docPlates=r["Баримтын нийт хавтан, ш"], docWeight=r["Баримтын нийт жин, кг"],
+                     diffPlates=r["Хавтангийн зөрүү"], diffWeight=r["Жингийн зөрүү, кг"],
+                     status=r["Шалгалт"]))
 
-plain = json.dumps(dict(bundles=bundles, days=days), ensure_ascii=False).encode()
+plain = json.dumps(dict(bundles=bundles, scrap=scrap, days=days), ensure_ascii=False).encode()
 salt, iv = os.urandom(16), os.urandom(12)
 key = hashlib.pbkdf2_hmac("sha256", f"{user}\n{pw}".encode(), salt, ITER, 32)
 ct = AESGCM(key).encrypt(iv, plain, None)
