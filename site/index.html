@@ -72,7 +72,7 @@ function init(D){
   document.getElementById("chart").innerHTML=D.days.map(d=>`<div class="bar"><em>${f0(d.weight)}</em><i style="height:${d.weight/mx*130}px"></i>${d.date.slice(5)}</div>`).join("");
   document.getElementById("days").innerHTML=
    "<thead><tr><th>Огноо</th><th>Боодол</th><th>Хавтан</th><th>Жин, кг</th><th>Гологдол, кг</th><th>Гологдол, %</th><th>Баримт хавтан</th><th>Баримт жин</th><th>Зөрүү, кг</th><th>Шалгалт</th></tr></thead><tbody>"+
-   D.days.map(d=>`<tr><td>${d.date}</td><td>${d.bundles}</td><td>${f0(d.plates)}</td><td>${f1(d.weight)}</td><td>${f1(d.scrap)}</td><td>${(d.scrapPct*100).toFixed(2)}%</td><td>${f0(d.docPlates)}</td><td>${f1(d.docWeight)}</td><td>${f1(d.diffWeight)}</td><td>${st(d.status)}</td></tr>`).join("")+"</tbody>";
+   D.days.map(d=>`<tr><td>${d.date}</td><td>${d.bundles}</td><td>${f0(d.plates)}</td><td>${f1(d.weight)}</td><td>${f1(d.scrap)}</td><td>${(d.scrapPct*100).toFixed(2)}%</td><td>${d.docPlates==null?"—":f0(d.docPlates)}</td><td>${d.docWeight==null?"—":f1(d.docWeight)}</td><td>${d.diffWeight==null?"—":f1(d.diffWeight)}</td><td>${st(d.status)}</td></tr>`).join("")+"</tbody>";
   document.getElementById("scrap").innerHTML=S.length?
    "<thead><tr><th>№</th><th>Огноо</th><th>Баримт</th><th>Хавтан, ш</th><th>Жин, кг</th><th>Шалтгаан</th><th>Шалгалт</th></tr></thead><tbody>"+
    S.map(x=>`<tr><td>${x.no}</td><td>${x.date}</td><td>${x.doc??""}</td><td>${f0(x.plates)}</td><td>${f1(x.weight)}</td><td>${x.reason??""}</td><td>${st(x.check)}</td></tr>`).join("")+

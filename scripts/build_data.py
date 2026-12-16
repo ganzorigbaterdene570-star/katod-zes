@@ -50,16 +50,29 @@ for r in rows("Гологдол", "№"):
                       plates=r["Хавтангийн тоо, ш"] or 0, weight=r["Гологдол зэс жин, кг"],
                       reason=r.get("Шалтгаан"), check=r["Шалгалт"], note=r["Тайлбар"]))
 
+# Баримтын дүнг л «Өдрийн нэгтгэл»-ээс авна; өдрийн дүнг бүртгэлээс бодно
+# (нэгтгэл хуудсанд огноо дутуу байсан ч өдөр орхигдохгүй).
+docs = {d(r["Огноо"]): r for r in rows("Өдрийн нэгтгэл", "Огноо")
+        if isinstance(r["Огноо"], (dt.datetime, dt.date))}
+
 days = []
-for r in rows("Өдрийн нэгтгэл", "Огноо"):
-    if not isinstance(r["Огноо"], (dt.datetime, dt.date)):
-        continue
-    days.append(dict(date=d(r["Огноо"]), bundles=r["Боодлын тоо"], plates=r["Хавтангийн тоо, ш"],
-                     weight=r["Цэвэр жин, кг"], scrap=r["Гологдол зэс жин, кг"] or 0,
-                     scrapPct=r.get("Гологдлын хувь") or 0,
-                     docPlates=r["Баримтын нийт хавтан, ш"], docWeight=r["Баримтын нийт жин, кг"],
-                     diffPlates=r["Хавтангийн зөрүү"], diffWeight=r["Жингийн зөрүү, кг"],
-                     status=r["Шалгалт"]))
+for day in sorted({x["date"] for x in bundles + scrap}):
+    bs = [x for x in bundles if x["date"] == day]
+    plates = sum(x["plates"] for x in bs)
+    weight = sum(x["weight"] for x in bs)
+    lost = sum(x["weight"] for x in scrap if x["date"] == day)
+    doc = docs.get(day, {})
+    dp, dw = doc.get("Баримтын нийт хавтан, ш"), doc.get("Баримтын нийт жин, кг")
+    if dp is None or dw is None:
+        dp = dw = diff_p = diff_w = None
+        status = "Баримт оруулаагүй"
+    else:
+        diff_p, diff_w = plates - dp, weight - dw
+        status = "Таарсан" if not diff_p and abs(diff_w) < 0.01 else "Зөрүүтэй"
+    days.append(dict(date=day, bundles=len(bs), plates=plates, weight=weight, scrap=lost,
+                     scrapPct=lost / (weight + lost) if weight + lost else 0,
+                     docPlates=dp, docWeight=dw, diffPlates=diff_p, diffWeight=diff_w,
+                     status=status))
 
 plain = json.dumps(dict(bundles=bundles, scrap=scrap, days=days), ensure_ascii=False).encode()
 salt, iv = os.urandom(16), os.urandom(12)
