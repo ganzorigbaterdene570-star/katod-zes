@@ -43,6 +43,7 @@ footer{text-align:center;color:var(--mute);padding:20px;font-size:13px}
 <div id="login"><form id="lf"><img class="logo" src="logo.png" alt="МАК"><h1 style="text-align:center">Катодын зэсийн бүртгэл</h1>
 <input id="u" placeholder="Нэвтрэх нэр" autocomplete="username" required>
 <input id="p" type="password" placeholder="Нэвтрэх код" autocomplete="current-password" required>
+<label style="font-size:13px;color:var(--mute)"><input type="checkbox" id="show"> Кодыг харуулах</label>
 <div id="err"></div><button>Нэвтрэх</button></form></div>
 <header><img class="logo" src="logo.png" alt="МАК"><div><h1>Катодын зэсийн бүртгэл</h1><p>«Мак аранжин зэс» · боодол, хавтан, цэвэр жин</p></div><button class="out hidden" id="out">Гарах</button></header>
 <main class="hidden" id="app">
@@ -97,6 +98,7 @@ async function login(u,p){
     document.getElementById("app").classList.remove("hidden");document.getElementById("out").classList.remove("hidden");init(D);}
   catch(e){sessionStorage.removeItem("c");document.getElementById("err").textContent="Нэвтрэх нэр эсвэл код буруу байна";}
 }
+document.getElementById("show").onchange=e=>{document.getElementById("p").type=e.target.checked?"text":"password"};
 document.getElementById("lf").onsubmit=e=>{e.preventDefault();document.getElementById("err").textContent="";login(u.value.trim(),p.value)};
 document.getElementById("out").onclick=()=>{sessionStorage.removeItem("c");location.reload()};
 const saved=sessionStorage.getItem("c");if(saved)login(...JSON.parse(saved));
