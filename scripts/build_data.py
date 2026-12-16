@@ -10,8 +10,14 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 ITER = 200_000
 src = sys.argv[1] if len(sys.argv) > 1 else "data/katod-zes.xlsx"
 out = sys.argv[2] if len(sys.argv) > 2 else "site/data.enc.json"
-user = os.environ.get("SITE_USER") or input("Нэвтрэх нэр: ")
-pw = os.environ.get("SITE_PASS") or getpass.getpass("Нэвтрэх код: ")
+user = (os.environ.get("SITE_USER") or input("Нэвтрэх нэр: ")).strip()
+pw = os.environ.get("SITE_PASS")
+while not pw:
+    pw = getpass.getpass("Нэвтрэх код: ")
+    if pw != getpass.getpass("Нэвтрэх код (давтах): "):
+        print("Хоёр код таарахгүй байна, дахин оруулна уу.")
+        pw = None
+print("Нэвтрэх нэр:", user, "| кодын урт:", len(pw))
 
 wb = openpyxl.load_workbook(src, data_only=True)
 
