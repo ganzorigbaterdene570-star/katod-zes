@@ -34,7 +34,7 @@ tfoot td{font-weight:700;background:#f6ede3}
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9}
 #login form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px;width:320px;display:grid;gap:12px}
 #login h1{margin:0;font-size:20px;color:var(--cu-d)}#login button{padding:9px;border:0;border-radius:6px;background:var(--cu);color:#fff;font:inherit;cursor:pointer}
-#err{color:var(--bad);min-height:1.2em;font-size:13px}.out{background:none;border:1px solid #fff8;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+#err{color:var(--bad);min-height:1.2em;font-size:13px}.out+.out{margin-left:8px}.out{background:none;border:1px solid #fff8;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
 .hidden{display:none!important}
 footer{text-align:center;color:var(--mute);padding:20px;font-size:13px}
 </style>
@@ -45,7 +45,7 @@ footer{text-align:center;color:var(--mute);padding:20px;font-size:13px}
 <input id="p" type="password" placeholder="Нэвтрэх код" autocomplete="current-password" required>
 <label style="font-size:13px;color:var(--mute)"><input type="checkbox" id="show"> Кодыг харуулах</label>
 <div id="err"></div><button>Нэвтрэх</button></form></div>
-<header><img class="logo" src="logo.png" alt="МАК"><div><h1>Катодын зэсийн бүртгэл</h1><p>«Мак аранжин зэс» · боодол, хавтан, цэвэр жин</p></div><button class="out hidden" id="out">Гарах</button></header>
+<header><img class="logo" src="logo.png" alt="МАК"><div><h1>Катодын зэсийн бүртгэл</h1><p>«Мак аранжин зэс» · боодол, хавтан, цэвэр жин</p></div><button class="out hidden" id="xl">Excel татах</button><button class="out hidden" id="out">Гарах</button></header>
 <main class="hidden" id="app">
 <div class="cards" id="cards"></div>
 <section><h2>Өдөр тутмын цэвэр жин, кг</h2><div class="chart" id="chart"></div></section>
@@ -56,12 +56,14 @@ footer{text-align:center;color:var(--mute);padding:20px;font-size:13px}
 <div class="wrap"><table id="tbl"></table></div></section>
 </main>
 <footer id="foot"></footer>
+<script src="xlsx.min.js"></script>
 <script>
 const f0=n=>Number(n||0).toLocaleString("mn-MN",{maximumFractionDigits:0});
 const f1=n=>Number(n||0).toLocaleString("mn-MN",{maximumFractionDigits:1});
 const st=s=>`<span class="${/OK|Таарсан/i.test(s)?'ok':'bad'}">${s??''}</span>`;
 let B=[],sortK="no",asc=true;
 function init(D){
+  window.DATA=D;document.getElementById("xl").classList.remove("hidden");
   B=D.bundles;
   const w=B.reduce((a,b)=>a+b.weight,0),p=B.reduce((a,b)=>a+b.plates,0),S=D.scrap||[],s=S.reduce((a,b)=>a+b.weight,0);
   document.getElementById("cards").innerHTML=[
@@ -100,6 +102,21 @@ async function login(u,p){
 }
 document.getElementById("show").onchange=e=>{document.getElementById("p").type=e.target.checked?"text":"password"};
 document.getElementById("lf").onsubmit=e=>{e.preventDefault();document.getElementById("err").textContent="";login(u.value.trim(),p.value)};
+document.getElementById("xl").onclick=()=>{
+  const D=window.DATA,sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0),wb=XLSX.utils.book_new();
+  const add=(name,head,rows,total,w)=>{const ws=XLSX.utils.aoa_to_sheet([head,...rows,total]);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  add("Бүртгэл",["№","Огноо","Баримтын дугаар","Боодлын дугаар","Хавтангийн тоо, ш","Цэвэр жин, кг","1 хавтангийн дундаж жин, кг","Шалгалт","Тайлбар"],
+    D.bundles.map(b=>[b.no,b.date,b.doc,b.bundle,b.plates,b.weight,b.avg,b.check,b.note]),
+    ["НИЙТ","","",D.bundles.length,sum(D.bundles,"plates"),sum(D.bundles,"weight"),sum(D.bundles,"weight")/(sum(D.bundles,"plates")||1)],[6,12,16,16,18,14,26,10,20]);
+  add("Гологдол",["№","Огноо","Баримтын дугаар","Хавтангийн тоо, ш","Гологдол зэс жин, кг","Шалтгаан","Шалгалт","Тайлбар"],
+    D.scrap.map(s=>[s.no,s.date,s.doc,s.plates,s.weight,s.reason,s.check,s.note]),
+    ["НИЙТ","","",sum(D.scrap,"plates"),sum(D.scrap,"weight")],[6,12,16,18,20,24,10,20]);
+  add("Өдрийн нэгтгэл",["Огноо","Боодлын тоо","Хавтангийн тоо, ш","Цэвэр жин, кг","Гологдол, кг","Гологдлын хувь","Баримтын хавтан, ш","Баримтын жин, кг","Жингийн зөрүү, кг","Шалгалт"],
+    D.days.map(d=>[d.date,d.bundles,d.plates,d.weight,d.scrap,d.scrapPct,d.docPlates,d.docWeight,d.diffWeight,d.status]),
+    ["НИЙТ",sum(D.days,"bundles"),sum(D.days,"plates"),sum(D.days,"weight"),sum(D.days,"scrap"),sum(D.days,"scrap")/(sum(D.days,"weight")+sum(D.days,"scrap")||1)],[12,12,18,14,14,14,18,16,16,18]);
+  for(const r of wb.Sheets["Өдрийн нэгтгэл"]["!ref"]?Object.keys(wb.Sheets["Өдрийн нэгтгэл"]):[]) if(/^F\d+$/.test(r)&&r!=="F1")wb.Sheets["Өдрийн нэгтгэл"][r].z="0.00%";
+  XLSX.writeFile(wb,"Катодын зэсийн бүртгэл_"+new Date().toISOString().slice(0,10)+".xlsx");
+};
 document.getElementById("out").onclick=()=>{sessionStorage.removeItem("c");location.reload()};
 const saved=sessionStorage.getItem("c");if(saved)login(...JSON.parse(saved));
 const cols=[["no","№"],["date","Огноо"],["bundle","Боодол"],["plates","Хавтан, ш"],["weight","Цэвэр жин, кг"],["avg","Дундаж, кг"],["check","Шалгалт"]];
