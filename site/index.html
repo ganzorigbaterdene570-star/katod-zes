@@ -105,9 +105,9 @@ document.getElementById("lf").onsubmit=e=>{e.preventDefault();document.getElemen
 document.getElementById("xl").onclick=()=>{
   const D=window.DATA,sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0),wb=XLSX.utils.book_new();
   const add=(name,head,rows,total,w)=>{const ws=XLSX.utils.aoa_to_sheet([head,...rows,total]);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
-  add("Бүртгэл",["№","Огноо","Баримтын дугаар","Боодлын дугаар","Хавтангийн тоо, ш","Цэвэр жин, кг","1 хавтангийн дундаж жин, кг","Шалгалт","Тайлбар"],
-    D.bundles.map(b=>[b.no,b.date,b.doc,b.bundle,b.plates,b.weight,b.avg,b.check,b.note]),
-    ["НИЙТ","","",D.bundles.length,sum(D.bundles,"plates"),sum(D.bundles,"weight"),sum(D.bundles,"weight")/(sum(D.bundles,"plates")||1)],[6,12,16,16,18,14,26,10,20]);
+  add("Бүртгэл",["№","Огноо","Баримтын дугаар","Банны дугаар","Боодлын дугаар","Хавтангийн тоо, ш","Цэвэр жин, кг","1 хавтангийн дундаж жин, кг","Шалгалт","Тайлбар"],
+    D.bundles.map(b=>[b.no,b.date,b.doc,b.bath,b.bundle,b.plates,b.weight,b.avg,b.check,b.note]),
+    ["НИЙТ","","","",D.bundles.length,sum(D.bundles,"plates"),sum(D.bundles,"weight"),sum(D.bundles,"weight")/(sum(D.bundles,"plates")||1)],[6,12,16,14,16,18,14,26,10,20]);
   add("Гологдол",["№","Огноо","Баримтын дугаар","Хавтангийн тоо, ш","Гологдол зэс жин, кг","Шалтгаан","Шалгалт","Тайлбар"],
     D.scrap.map(s=>[s.no,s.date,s.doc,s.plates,s.weight,s.reason,s.check,s.note]),
     ["НИЙТ","","",sum(D.scrap,"plates"),sum(D.scrap,"weight")],[6,12,16,18,20,24,10,20]);
@@ -119,15 +119,15 @@ document.getElementById("xl").onclick=()=>{
 };
 document.getElementById("out").onclick=()=>{sessionStorage.removeItem("c");location.reload()};
 const saved=sessionStorage.getItem("c");if(saved)login(...JSON.parse(saved));
-const cols=[["no","№"],["date","Огноо"],["bundle","Боодол"],["plates","Хавтан, ш"],["weight","Цэвэр жин, кг"],["avg","Дундаж, кг"],["check","Шалгалт"]];
+const cols=[["no","№"],["date","Огноо"],["bundle","Боодол"],["bath","Банны №"],["plates","Хавтан, ш"],["weight","Цэвэр жин, кг"],["avg","Дундаж, кг"],["check","Шалгалт"]];
 function draw(){
   const q=document.getElementById("q").value.toLowerCase(),d=document.getElementById("df").value;
   const rows=B.filter(b=>(!d||b.date===d)&&(!q||String(b.bundle).toLowerCase().includes(q)))
     .sort((a,b)=>(a[sortK]>b[sortK]?1:-1)*(asc?1:-1));
   const t=k=>rows.reduce((a,b)=>a+(b[k]||0),0);
   document.getElementById("tbl").innerHTML="<thead><tr>"+cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sortK===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")+"</tr></thead><tbody>"+
-    rows.map(b=>`<tr><td>${b.no}</td><td>${b.date}</td><td>${b.bundle}</td><td>${f0(b.plates)}</td><td>${f1(b.weight)}</td><td>${f1(b.avg)}</td><td>${st(b.check)}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td colspan="3">Нийт (${rows.length})</td><td>${f0(t("plates"))}</td><td>${f1(t("weight"))}</td><td>${f1(t("weight")/(t("plates")||1))}</td><td></td></tr></tfoot>`;
+    rows.map(b=>`<tr><td>${b.no}</td><td>${b.date}</td><td>${b.bundle}</td><td>${b.bath??''}</td><td>${f0(b.plates)}</td><td>${f1(b.weight)}</td><td>${f1(b.avg)}</td><td>${st(b.check)}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td colspan="4">Нийт (${rows.length})</td><td>${f0(t("plates"))}</td><td>${f1(t("weight"))}</td><td>${f1(t("weight")/(t("plates")||1))}</td><td></td></tr></tfoot>`;
   document.querySelectorAll("#tbl th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;asc=sortK===k?!asc:true;sortK=k;draw()});
 }
 document.getElementById("q").oninput=draw;document.getElementById("df").onchange=draw;

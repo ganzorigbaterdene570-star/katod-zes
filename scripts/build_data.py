@@ -44,7 +44,7 @@ for r in rows("Бүртгэл", "№"):
     if not r["Огноо"] or not r["Боодлын дугаар"]:
         continue
     bundles.append(dict(no=r["№"], date=d(r["Огноо"]), doc=r.get("Баримтын дугаар"),
-                        batch=r.get("Багцын дугаар"), bundle=r["Боодлын дугаар"],
+                        bath=r.get("Банны дугаар", r.get("Багцын дугаар")), bundle=r["Боодлын дугаар"],
                         plates=r["Хавтангийн тоо, ш"] or 0, weight=r["Цэвэр жин, кг"] or 0,
                         avg=r["1 хавтангийн дундаж жин, кг"], check=r["Шалгалт"], note=r["Тайлбар"]))
 
