@@ -50,8 +50,6 @@ footer{text-align:center;color:var(--mute);padding:20px;font-size:13px}
 <div class="cards" id="cards"></div>
 <section><h2>Өдөр тутмын цэвэр жин, кг</h2><div class="chart" id="chart"></div></section>
 <section><h2>Өдрийн нэгтгэл, баримттай тулгалт</h2><div class="wrap"><table id="days"></table></div></section>
-<section><h2>Банны хяналт: нэг банн = <input id="per" type="number" min="1" value="96" style="width:72px"> хавтан</h2>
-<p id="bsum" style="margin:0 0 10px;color:var(--mute)"></p><div class="wrap"><table id="bath"></table></div></section>
 <section><h2>Гологдол зэсийн бүртгэл</h2><div class="wrap"><table id="scrap"></table></div></section>
 <section><h2>Боодлын бүртгэл</h2>
 <div class="tools"><input id="q" placeholder="Боодол хайх (B-5)…"><select id="df"><option value="">Бүх огноо</option></select></div>
@@ -64,28 +62,8 @@ const f0=n=>Number(n||0).toLocaleString("mn-MN",{maximumFractionDigits:0});
 const f1=n=>Number(n||0).toLocaleString("mn-MN",{maximumFractionDigits:1});
 const st=s=>`<span class="${/OK|Таарсан/i.test(s)?'ok':'bad'}">${s??''}</span>`;
 let B=[],sortK="no",asc=true;
-function bathGroups(per){
-  const par={},find=x=>par[x]===x?x:(par[x]=find(par[x]));
-  const items=B.map(b=>({b,ids:String(b.bath??"").split(/[.,\/+\-\s]+/).filter(Boolean)})).filter(it=>it.ids.length);
-  items.forEach(it=>it.ids.forEach(i=>{if(!(i in par))par[i]=i}));
-  items.forEach(it=>it.ids.slice(1).forEach(i=>{par[find(i)]=find(it.ids[0])}));
-  const g=new Map();
-  items.forEach(it=>{const r=find(it.ids[0]);if(!g.has(r))g.set(r,{ids:new Set(),bundles:[],plates:0});
-    const x=g.get(r);it.ids.forEach(i=>x.ids.add(i));x.bundles.push(it.b.bundle);x.plates+=it.b.plates});
-  return [...g.values()].map(x=>{const ids=[...x.ids].sort((a,b)=>b-a),exp=ids.length*per,diff=x.plates-exp;
-    return{baths:ids.join(" + "),n:ids.length,bundles:x.bundles.join(", "),plates:x.plates,exp,diff,status:diff===0?"Таарсан":diff<0?"Дутуу":"Илүү"}});
-}
-function drawBath(){
-  const per=+document.getElementById("per").value||96,G=bathGroups(per),bad=G.filter(g=>g.diff!==0).length;
-  const nob=B.filter(b=>!String(b.bath??"").trim()).length;
-  document.getElementById("bsum").textContent=G.length?`${G.length} бүлгээс ${bad} нь зөрүүтэй.`+(nob?` Банн бичигдээгүй ${nob} боодол тооцоонд ороогүй.`:""):"Банны дугаар бүртгэгдээгүй байна";
-  document.getElementById("bath").innerHTML=G.length?"<thead><tr><th>Банн</th><th>Боодол</th><th>Хавтан, ш</th><th>Байх ёстой, ш</th><th>Зөрүү, ш</th><th>Төлөв</th></tr></thead><tbody>"+
-    G.map(g=>`<tr><td>${g.baths}</td><td style="white-space:normal;text-align:left">${g.bundles}</td><td>${f0(g.plates)}</td><td>${f0(g.exp)}</td><td>${g.diff>0?"+":""}${f0(g.diff)}</td><td>${st(g.status)}</td></tr>`).join("")+"</tbody>":"";
-  return G;
-}
 function init(D){
-  document.getElementById("per").oninput=drawBath;
-  window.DATA=D;document.getElementById("xl").classList.remove("hidden");
+    window.DATA=D;document.getElementById("xl").classList.remove("hidden");
   B=D.bundles;
   const w=B.reduce((a,b)=>a+b.weight,0),p=B.reduce((a,b)=>a+b.plates,0),S=D.scrap||[],s=S.reduce((a,b)=>a+b.weight,0);
   document.getElementById("cards").innerHTML=[
@@ -106,7 +84,7 @@ function init(D){
   const sel=document.getElementById("df");
   [...new Set(B.map(b=>b.date))].forEach(d=>sel.add(new Option(d,d)));
   document.getElementById("foot").textContent="Шинэчлэгдсэн: "+new Date().toLocaleDateString("mn-MN")+" · Эх сурвалж: Excel бүртгэл";
-  drawBath();draw();
+  draw();
 }
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function unlock(u,p){
@@ -137,9 +115,6 @@ document.getElementById("xl").onclick=()=>{
     D.days.map(d=>[d.date,d.bundles,d.plates,d.weight,d.scrap,d.scrapPct,d.docPlates,d.docWeight,d.diffWeight,d.status]),
     ["НИЙТ",sum(D.days,"bundles"),sum(D.days,"plates"),sum(D.days,"weight"),sum(D.days,"scrap"),sum(D.days,"scrap")/(sum(D.days,"weight")+sum(D.days,"scrap")||1)],[12,12,18,14,14,14,18,16,16,18]);
   for(const r of wb.Sheets["Өдрийн нэгтгэл"]["!ref"]?Object.keys(wb.Sheets["Өдрийн нэгтгэл"]):[]) if(/^F\d+$/.test(r)&&r!=="F1")wb.Sheets["Өдрийн нэгтгэл"][r].z="0.00%";
-  const G=bathGroups(+document.getElementById("per").value||96);
-  add("Банны хяналт",["Банн","Боодол","Хавтан, ш","Байх ёстой, ш","Зөрүү, ш","Төлөв"],G.map(g=>[g.baths,g.bundles,g.plates,g.exp,g.diff,g.status]),
-    ["НИЙТ","",sum(G,"plates"),sum(G,"exp"),sum(G,"diff")],[14,40,12,14,12,10]);
   XLSX.writeFile(wb,"Катодын зэсийн бүртгэл_"+new Date().toISOString().slice(0,10)+".xlsx");
 };
 document.getElementById("out").onclick=()=>{sessionStorage.removeItem("c");location.reload()};
